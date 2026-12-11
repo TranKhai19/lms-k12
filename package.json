@@ -1,0 +1,50 @@
+{
+  "name": "lms-k12",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "deploy": "npm run build && rsync -avz --delete dist/ dkdk@100.66.208.33:/var/www/lms-k12/",
+    "preview": "vite preview",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:ios": "npm run cap:sync && npx cap open ios",
+    "cap:android": "npm run cap:sync && npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/camera": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "idb-keyval": "^6.3.0",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.85.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.7",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D7EFFF"/>
+      <stop offset="100%" stop-color="#F2F9FF"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="20" y1="22" x2="108" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E6BF1"/>
+      <stop offset="100%" stop-color="#0F3585"/>
+    </linearGradient>
+    <linearGradient id="book" x1="16" y1="74" x2="112" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1890FF"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <!-- Open book pages -->
+  <path d="M22 86C38 78 54 81 64 90C74 81 90 78 106 86V98C90 91 74 94 64 102C54 94 38 91 22 98V86Z" fill="url(#book)"/>
+  <path d="M26 78C40 71 54 74 64 83C74 74 88 71 102 78V87C88 81 74 84 64 92C54 84 40 81 26 87V78Z" fill="#FFFFFF"/>
+  <!-- Graduation cap -->
+  <path d="M64 24L110 44L64 64L18 44L64 24Z" fill="url(#cap)"/>
+  <path d="M36 53V68C36 74 49 79 64 79C79 79 92 74 92 68V53L64 65L36 53Z" fill="#123A8C"/>
+  <!-- Golden tassel -->
+  <path d="M64 44L32 54V72" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="75" r="5" fill="#FBBF24"/>
+</svg>
