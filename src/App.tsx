@@ -7,6 +7,7 @@ import Layout from './components/Layout'
 import AdminLayout from './components/AdminLayout'
 import FreeLayout from './components/FreeLayout'
 import AuthPage from './pages/AuthPage'
+import { Toaster } from './components/ui'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const FreeDashboard = lazy(() => import('./pages/FreeDashboard'))
@@ -26,8 +27,11 @@ const HistoryPage = lazy(() => import('./pages/HistoryPage'))
 
 function PageLoader() {
   return (
-    <div className="grid min-h-[40vh] place-items-center text-sm text-slate-400">
-      Đang tải…
+    <div className="grid min-h-[45vh] place-items-center">
+      <div className="flex items-center gap-2.5 rounded-full border border-[#dcebff] bg-white px-4 py-2 text-sm font-medium text-[#3b557c] shadow-sm">
+        <span className="size-2.5 animate-pulse rounded-full bg-brand-500" />
+        Đang tải nội dung…
+      </div>
     </div>
   )
 }
@@ -174,6 +178,7 @@ export default function App() {
         </Routes>
       )}
       </Suspense>
+      <Toaster />
     </ErrorBoundary>
   )
 }

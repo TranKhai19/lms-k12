@@ -4,6 +4,7 @@ import { useMe } from '../lib/auth'
 import { db } from '../lib/db'
 import { BRANCHES, BRANCH_STYLES, LEARNING_GOALS, getSubject, gradeLabel, subjectsFor } from '../lib/curriculum'
 import PromotionBanner from '../components/PromotionBanner'
+import { BranchIcon } from '../components/ui'
 
 export default function FreeDashboard() {
   const me = useMe()
@@ -26,7 +27,7 @@ export default function FreeDashboard() {
         <span className="chip bg-white/15 px-3 py-1 text-white">
           <Target size={13} /> {me.learningGoal || LEARNING_GOALS[0]} · {gradeLabel(me.grade)}
         </span>
-        <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Xin chào, {me.name.split(' (')[0]} 👋</h1>
+        <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Xin chào, {me.name.split(' (')[0]}</h1>
         <p className="mt-1.5 max-w-2xl text-sm text-white/85 sm:text-base">
           Không gian riêng dành cho người học tự do: không ràng buộc lớp học cố định, mở đầy đủ kiến thức liên cấp 3 nhánh, tự lập lộ trình, bóc tách đề bất kỳ và tham gia lớp mở.
         </p>
@@ -72,16 +73,23 @@ export default function FreeDashboard() {
             const st = BRANCH_STYLES[b.id]
             const subjList = subjectsFor(b.id, me.grade)
             return (
-              <Link key={b.id} to={`/chat?branch=${b.id}`} className="card group overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
-                <div className={`bg-gradient-to-br ${st.grad} p-5 text-white`}>
-                  <span className="text-3xl">{b.emoji}</span>
-                  <p className="mt-2 text-lg font-bold">{b.name}</p>
-                  <p className="text-sm text-white/80">{subjList.length} môn ({gradeLabel(me.grade)})</p>
+              <Link
+                key={b.id}
+                to={`/chat?branch=${b.id}`}
+                className={`group overflow-hidden rounded-3xl border ${st.border} bg-white shadow-[0_8px_24px_rgba(15,45,107,0.05)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(29,78,216,0.1)]`}
+              >
+                <div className={`flex items-center gap-3.5 bg-gradient-to-br ${st.pastel} p-4`}>
+                  <BranchIcon branch={b.id} size={22} box />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-base font-extrabold text-[#0f2d6b]">{b.name}</p>
+                    <p className="text-xs font-medium text-[#4b6488]">{subjList.length} môn ({gradeLabel(me.grade)})</p>
+                  </div>
+                  <ArrowRight size={16} className="shrink-0 text-[#6d87ad] transition group-hover:translate-x-0.5 group-hover:text-emerald-600" />
                 </div>
                 <div className="flex flex-wrap gap-1.5 p-4">
                   {subjList.map((s) => (
                     <span key={s.id} className={`chip ${st.soft} ${st.text}`}>
-                      {s.emoji} {s.name}
+                      {s.name}
                     </span>
                   ))}
                 </div>

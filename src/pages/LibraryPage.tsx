@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Cloud, FileText, FileUp, Library, Loader2, Plus, Search, Trash2 } from 'lucide-react'
 import { useMe } from '../lib/auth'
 import { api, toBackendSeries, tokenStore, useBackendStatus, type BackendKnowledgeDoc } from '../lib/api'
-import { BRANCHES, GRADES, SUBJECTS, getSubject } from '../lib/curriculum'
+import { GRADES, SUBJECTS, allowedBranchesFor, getSubject } from '../lib/curriculum'
 import { addDocument, addTextDocument, removeDocument, retrieve, useRagDocs, type RetrievedChunk } from '../lib/rag'
 import { Empty, PageHeader, fmtDate } from '../components/ui'
 
@@ -104,7 +104,7 @@ export default function LibraryPage() {
             <label className="label" htmlFor="ls">Môn</label>
             <select id="ls" className="input" value={meta.subjectId} onChange={(e) => setMeta({ ...meta, subjectId: e.target.value })}>
               <option value="">Mọi môn</option>
-              {BRANCHES.map((b) => (
+              {allowedBranchesFor(me).map((b) => (
                 <optgroup key={b.id} label={b.name}>
                   {SUBJECTS.filter((s) => s.branch === b.id && (meta.grade === 0 || (meta.grade >= s.grades[0] && meta.grade <= s.grades[1]))).map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>

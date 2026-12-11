@@ -19,10 +19,12 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth, useMe } from '../lib/auth'
+import { useBackendStatus } from '../lib/api'
 import { db, session, settings } from '../lib/db'
 import { BRANCHES, LEARNING_GOALS, gradeLabel } from '../lib/curriculum'
 import { ROLE_LABELS } from '../lib/types'
-import { Avatar, Dropdown } from './ui'
+import { toast } from '../lib/toast'
+import { Avatar, BranchIcon, Dropdown } from './ui'
 import { BrandLogoMark } from './BrandArt'
 import BottomNav, { type BottomTabItem } from './BottomNav'
 
@@ -123,9 +125,10 @@ function FreeAccountMenu() {
                   try {
                     await switchTo(u.id)
                     close()
+                    toast.success(`Đã chuyển sang ${u.name}`)
                     nav(u.role === 'admin' ? '/admin' : u.role === 'learner' ? '/free' : '/')
                   } catch (e) {
-                    alert((e as Error).message)
+                    toast.error((e as Error).message)
                   }
                 }}
                 className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-slate-50"
@@ -216,11 +219,13 @@ function FreeSidebar({ onNavigate }: { onNavigate?: () => void }) {
             key={b.id}
             to={`/chat?branch=${b.id}`}
             onClick={onNavigate}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-              active ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition ${
+              active
+                ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-[0_6px_16px_rgba(16,185,129,0.28)]'
+                : 'text-[#3b557c] hover:bg-emerald-50 hover:text-emerald-900'
             }`}
           >
-            <span className="inline-flex size-5 shrink-0 items-center justify-center text-base leading-none">{b.emoji}</span>
+            <BranchIcon branch={b.id} size={18} active={active} />
             {b.short}
           </NavLink>
         )
@@ -255,6 +260,7 @@ function FreeSidebar({ onNavigate }: { onNavigate?: () => void }) {
 export default function FreeLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const s = settings.use()
+  const backendStatus = useBackendStatus()
   const loc = useLocation()
   const fullBleed = loc.pathname.startsWith('/chat')
   const bottomItems: BottomTabItem[] = [
@@ -286,11 +292,15 @@ export default function FreeLayout() {
             <Menu size={20} />
           </button>
           <GoalSwitcher />
-          {!s.apiKey && (
-            <NavLink to="/settings" className="chip hidden bg-amber-50 text-amber-700 ring-1 ring-amber-200 sm:inline-flex">
-              <MessageCircle size={12} /> Fallback theo khối đang bật
+          {backendStatus === 'online' ? (
+            <NavLink to="/chat" className="chip hidden border border-[#9ae6b4] bg-[#e6faee] text-[#065f46] sm:inline-flex">
+              <span className="size-2 rounded-full bg-emerald-500" /> AI: Sẵn sàng
             </NavLink>
-          )}
+          ) : !s.apiKey ? (
+            <NavLink to="/settings" className="chip hidden border border-amber-200 bg-amber-50 text-amber-800 sm:inline-flex">
+              <MessageCircle size={12} /> Chế độ Demo cục bộ
+            </NavLink>
+          ) : null}
           <div className="ml-auto">
             <FreeAccountMenu />
           </div>
@@ -299,7 +309,7 @@ export default function FreeLayout() {
           {fullBleed ? (
             <Outlet />
           ) : (
-            <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+            <div key={loc.pathname} className="page-enter mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
               <Outlet />
             </div>
           )}

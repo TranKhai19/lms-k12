@@ -4,7 +4,7 @@ import { Calendar, Globe, Lock, LogIn, Plus, Search, Users, Video } from 'lucide
 import { useMe } from '../lib/auth'
 import { api, getBackendStatus, tokenStore } from '../lib/api'
 import { db, uid } from '../lib/db'
-import { BRANCHES, GRADES, getSubject, gradeLabel, subjectsFor } from '../lib/curriculum'
+import { GRADES, allowedBranchesFor, getSubject, gradeLabel, subjectsFor, subjectsForUser } from '../lib/curriculum'
 import { Empty, Modal, PageHeader } from '../components/ui'
 
 const genCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')
@@ -25,7 +25,7 @@ export default function ClassesPage() {
   const [form, setForm] = useState({
     name: '',
     grade: me.grade,
-    subjectId: subjectsFor(null, me.grade)[0]?.id ?? 'toan',
+    subjectId: subjectsForUser(me, null, me.grade)[0]?.id ?? 'toan',
     schedule: '',
     meetLink: '',
     description: '',
@@ -279,7 +279,7 @@ export default function ClassesPage() {
               value={form.grade}
               onChange={(e) => {
                 const g = +e.target.value
-                setForm({ ...form, grade: g, subjectId: subjectsFor(null, g)[0]?.id ?? 'toan' })
+                setForm({ ...form, grade: g, subjectId: subjectsForUser(me, null, g)[0]?.id ?? 'toan' })
               }}
             >
               <option value={0}>Tự do / Liên cấp</option>
@@ -289,7 +289,7 @@ export default function ClassesPage() {
           <div>
             <label className="label" htmlFor="cs">Môn</label>
             <select id="cs" className="input" value={form.subjectId} onChange={(e) => setForm({ ...form, subjectId: e.target.value })}>
-              {BRANCHES.map((b) => (
+              {allowedBranchesFor(me).map((b) => (
                 <optgroup key={b.id} label={b.name}>
                   {subjectsFor(b.id, form.grade).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </optgroup>

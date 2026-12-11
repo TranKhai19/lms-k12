@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Camera, CheckCircle2, Circle, Eye, FileUp, Loader2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react'
 import { useMe } from '../lib/auth'
 import { db, uid } from '../lib/db'
-import { BRANCHES, GRADES, subjectsFor } from '../lib/curriculum'
+import { GRADES, allowedBranchesFor, subjectsForUser } from '../lib/curriculum'
 import { aiGenerateExam, aiParseExam, aiParseExamImage } from '../lib/ai'
 import { capturePhoto, hapticTap } from '../lib/native'
 import { hasMathSyntax } from '../lib/math'
@@ -37,7 +37,7 @@ export default function ExamEditor() {
   const existing = id ? db.exams.get(id) : undefined
 
   const initGrade = sp.get('grade') !== null ? +sp.get('grade')! : me.grade
-  const initSubs = subjectsFor(null, initGrade)
+  const initSubs = subjectsForUser(me, null, initGrade)
   const initSub = initSubs.find((s) => s.id === sp.get('subject'))?.id ?? initSubs[0]?.id ?? 'toan'
 
   const [exam, setExam] = useState<Exam>(
@@ -158,7 +158,8 @@ export default function ExamEditor() {
     nav(me.role === 'admin' ? '/admin/exams' : '/exams')
   }
 
-  const subjects = subjectsFor(null, exam.grade)
+  const allowedBranches = allowedBranchesFor(me)
+  const subjects = subjectsForUser(me, null, exam.grade)
 
   return (
     <div className="pb-24">
@@ -177,8 +178,8 @@ export default function ExamEditor() {
             value={exam.grade}
             onChange={(e) => {
               const g = +e.target.value
-              const subs = subjectsFor(null, g)
-              set({ grade: g, subjectId: subs.some((s) => s.id === exam.subjectId) ? exam.subjectId : subs[0].id })
+              const subs = subjectsForUser(me, null, g)
+              set({ grade: g, subjectId: subs.some((s) => s.id === exam.subjectId) ? exam.subjectId : (subs[0]?.id ?? exam.subjectId) })
             }}
           >
             <option value={0}>Tự do / Liên cấp</option>
@@ -190,7 +191,7 @@ export default function ExamEditor() {
         <div>
           <label className="label" htmlFor="s">Môn</label>
           <select id="s" className="input" value={exam.subjectId} onChange={(e) => set({ subjectId: e.target.value })}>
-            {BRANCHES.map((b) => (
+            {allowedBranches.map((b) => (
               <optgroup key={b.id} label={b.name}>
                 {subjects
                   .filter((s) => s.branch === b.id)

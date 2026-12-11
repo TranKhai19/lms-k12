@@ -17,11 +17,13 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth, useMe } from '../lib/auth'
+import { useBackendStatus } from '../lib/api'
 import { db, session, settings } from '../lib/db'
 import { formatSchoolYear, getAcademicConfig, officialGradeOf } from '../lib/academic'
-import { BRANCHES, LEVELS, gradeLabel, levelOf } from '../lib/curriculum'
+import { allowedBranchesFor, getBranch, LEVELS, gradeLabel, levelOf } from '../lib/curriculum'
 import { ROLE_LABELS } from '../lib/types'
-import { Avatar, Dropdown } from './ui'
+import { toast } from '../lib/toast'
+import { Avatar, BranchIcon, Dropdown } from './ui'
 import { BrandLogoMark } from './BrandArt'
 import BottomNav, { type BottomTabItem } from './BottomNav'
 
@@ -139,9 +141,10 @@ function AccountSwitcher() {
                   try {
                     await switchTo(u.id)
                     close()
+                    toast.success(`Đã chuyển sang ${u.name}`)
                     nav(u.role === 'admin' ? '/admin' : u.role === 'learner' ? '/free' : '/')
                   } catch (e) {
-                    alert((e as Error).message)
+                    toast.error((e as Error).message)
                   }
                 }}
                 className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-slate-50"
@@ -209,20 +212,22 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const loc = useLocation()
   const params = new URLSearchParams(loc.search)
   const teacher = me.role === 'teacher'
+  const allowedBranches = allowedBranchesFor(me)
+  const teacherScopeLabel = teacher ? `GV ${getBranch(me.teachingBranch ?? 'tu-nhien').short}` : 'Học sinh K–12'
   return (
     <nav className="flex h-full flex-col gap-1 p-3.5" aria-label="Điều hướng chính">
       <div className="mb-4 flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#e3f3ff] to-[#f4faff] px-3 py-2.5 ring-1 ring-[#d6ebff]">
         <BrandLogoMark className="h-9 w-10 shrink-0" />
         <div className="min-w-0 leading-tight">
           <p className="truncate font-extrabold tracking-tight text-[#0f2d6b]">Tự Học Thông Minh</p>
-          <p className="truncate text-[11px] font-medium text-[#2c62c9]">{teacher ? 'Workspace Giáo viên' : 'Học sinh K–12'}</p>
+          <p className="truncate text-[11px] font-medium text-[#2c62c9]">{teacherScopeLabel}</p>
         </div>
       </div>
       <NavItem to="/" end icon={<LayoutDashboard size={18} />} onClick={onNavigate}>
         Tổng quan
       </NavItem>
       <p className="mt-3 px-3 pb-1 text-[11px] font-bold tracking-wider text-[#7390b8] uppercase">Hỏi đáp AI</p>
-      {BRANCHES.map((b) => {
+      {allowedBranches.map((b) => {
         const active = loc.pathname.startsWith('/chat') && (params.get('branch') ?? '') === b.id
         return (
           <NavLink
@@ -235,7 +240,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 : 'text-[#3b557c] hover:bg-brand-50 hover:text-[#0f2d6b]'
             }`}
           >
-            <span className="inline-flex size-5 shrink-0 items-center justify-center text-base leading-none">{b.emoji}</span>
+            <BranchIcon branch={b.id} size={18} active={active} />
             {b.short}
           </NavLink>
         )
@@ -268,6 +273,7 @@ export default function Layout() {
   const me = useMe()
   const [mobileOpen, setMobileOpen] = useState(false)
   const s = settings.use()
+  const backendStatus = useBackendStatus()
   const loc = useLocation()
   const fullBleed = loc.pathname.startsWith('/chat')
   const teacher = me.role === 'teacher'
@@ -308,11 +314,15 @@ export default function Layout() {
             <Menu size={20} />
           </button>
           <GradeSwitcher />
-          {!s.apiKey && (
-            <NavLink to="/settings" className="chip hidden bg-amber-50 text-amber-700 ring-1 ring-amber-200 sm:inline-flex">
-              <MessageCircle size={12} /> Fallback theo khối · Nhập API key để bật AI đầy đủ
+          {backendStatus === 'online' ? (
+            <NavLink to="/chat" className="chip hidden border border-[#9ae6b4] bg-[#e6faee] text-[#065f46] sm:inline-flex">
+              <span className="size-2 rounded-full bg-emerald-500" /> AI: Sẵn sàng
             </NavLink>
-          )}
+          ) : !s.apiKey ? (
+            <NavLink to="/settings" className="chip hidden border border-amber-200 bg-amber-50 text-amber-800 sm:inline-flex">
+              <MessageCircle size={12} /> Chế độ Demo cục bộ · Cài đặt AI
+            </NavLink>
+          ) : null}
           <div className="ml-auto">
             <AccountSwitcher />
           </div>
@@ -321,7 +331,7 @@ export default function Layout() {
           {fullBleed ? (
             <Outlet />
           ) : (
-            <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+            <div key={loc.pathname} className="page-enter mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
               <Outlet />
             </div>
           )}

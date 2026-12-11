@@ -37,6 +37,7 @@ export interface User {
   graduatedYear?: number
   lastPromotionNotice?: PromotionNotice
   bookSeries: BookSeries
+  teachingBranch?: BranchId // khối chuyên môn của giáo viên ('tu-nhien' | 'xa-hoi' | 'ngoai-ngu')
   learningGoal?: string
   disabled?: boolean
   createdAt: number

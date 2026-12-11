@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
   CalendarClock,
@@ -20,6 +20,7 @@ import { useAuth, useMe } from '../lib/auth'
 import { db, session } from '../lib/db'
 import { gradeLabel } from '../lib/curriculum'
 import { ROLE_LABELS } from '../lib/types'
+import { toast } from '../lib/toast'
 import { Avatar, Dropdown } from './ui'
 import { BrandLogoMark } from './BrandArt'
 import BottomNav, { type BottomTabItem } from './BottomNav'
@@ -102,9 +103,10 @@ function AdminAccountMenu() {
                   try {
                     await switchTo(u.id)
                     close()
+                    toast.success(`Đã chuyển sang ${u.name}`)
                     nav(u.role === 'admin' ? '/admin' : u.role === 'learner' ? '/free' : '/')
                   } catch (e) {
-                    alert((e as Error).message)
+                    toast.error((e as Error).message)
                   }
                 }}
                 className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-slate-50"
@@ -149,6 +151,7 @@ function AdminAccountMenu() {
 
 export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const loc = useLocation()
   const bottomItems: BottomTabItem[] = [
     { to: '/admin', label: 'Báo cáo', icon: BarChart3, end: true },
     { to: '/admin/users', label: 'Tài khoản', icon: Users },
@@ -185,7 +188,7 @@ export default function AdminLayout() {
           </div>
         </header>
         <main className="pb-mobile-nav min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+          <div key={loc.pathname} className="page-enter mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
             <Outlet />
           </div>
         </main>

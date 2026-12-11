@@ -3,7 +3,7 @@ import { Check, Download, ExternalLink, KeyRound, Loader2, RotateCcw, Server, Sm
 import { useAuth, useMe } from '../lib/auth'
 import { checkBackendHealth, getApiBase, useBackendStatus } from '../lib/api'
 import { resetDemoData, settings } from '../lib/db'
-import { BOOK_SERIES, LEARNING_GOALS, type BookSeries } from '../lib/curriculum'
+import { BOOK_SERIES, LEARNING_GOALS, allowedBranchesFor, getBranch, type BookSeries } from '../lib/curriculum'
 import { generateJSON } from '../lib/gemini'
 import { getInstallPrompt, getPlatform, isNative, isStandalonePwa, subscribeInstallPrompt, triggerPwaInstall } from '../lib/native'
 import { ROLE_LABELS } from '../lib/types'
@@ -199,6 +199,16 @@ export default function SettingsPage() {
             <select id="pg" className="input" value={profile.learningGoal} onChange={(e) => setProfile({ ...profile, learningGoal: e.target.value })}>
               {LEARNING_GOALS.map((g) => <option key={g}>{g}</option>)}
             </select>
+          </div>
+        )}
+        {me.role === 'teacher' && (
+          <div className="rounded-2xl border border-[#dcebff] bg-[#f6faff] px-4 py-3 text-sm">
+            <p className="font-semibold text-[#0f2d6b]">
+              Khối giảng dạy: {getBranch(me.teachingBranch ?? 'tu-nhien').name}
+            </p>
+            <p className="mt-0.5 text-xs text-[#4b6488]">
+              Phạm vi truy cập được cấp: {allowedBranchesFor(me).map((b) => b.name).join(' + ')}.
+            </p>
           </div>
         )}
         <p className="text-sm text-slate-500">Email: {me.email} · Vai trò: {ROLE_LABELS[me.role]} · Đổi cấp / chế độ học nhanh ở thanh trên cùng.</p>

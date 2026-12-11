@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { get as idbGet, set as idbSet } from 'idb-keyval'
-import { ArrowUp, BookMarked, Camera, Check, Copy, History, ImagePlus, Plus, Square, Trash2, X, Zap } from 'lucide-react'
+import { ArrowUp, BookMarked, Camera, Check, Copy, History, ImagePlus, Plus, Sparkles, Square, Trash2, X, Zap } from 'lucide-react'
 import { useMe } from '../lib/auth'
 import { api, ApiError, isNetworkError, toBackendSeries, tokenStore, useBackendStatus } from '../lib/api'
 import { db, settings, uid } from '../lib/db'
 import { getAcademicConfig } from '../lib/academic'
-import { BRANCHES, BRANCH_STYLES, LEVEL_LABELS, getSubject, gradeLabel, levelIdOf, subjectsFor, type BranchId } from '../lib/curriculum'
+import { BRANCH_STYLES, LEVEL_LABELS, allowedBranchesFor, canAccessBranch, getSubject, gradeLabel, levelIdOf, subjectsFor, type BranchId } from '../lib/curriculum'
 import { streamChat, type GContent, type GPart } from '../lib/gemini'
 import { matchingDocs, retrieve, useRagDocs } from '../lib/rag'
 import { buildFallbackReply, levelGroundingContext } from '../lib/knowledge'
 import { chatSystemPrompt } from '../lib/ai'
 import { capturePhoto, compressImageFile, hapticTap, isNative } from '../lib/native'
 import type { ChatMessage, ChatSession } from '../lib/types'
-import { Markdown } from '../components/ui'
+import { toast } from '../lib/toast'
+import { BranchIcon, Markdown } from '../components/ui'
 
 function suggestionsFor(branch: BranchId, subjectId: string, grade: number): string[] {
   if (branch === 'ngoai-ngu') {
@@ -115,8 +116,11 @@ export default function ChatPage() {
   const backendStatus = useBackendStatus()
   const current = sessionId ? allChats.find((c) => c.id === sessionId && c.userId === me.id) : undefined
 
+  const allowedBranches = allowedBranchesFor(me)
+  const defaultBranch: BranchId = allowedBranches[0]?.id ?? 'tu-nhien'
   const rawBranch = current?.branch ?? sp.get('branch')
-  const branch: BranchId = rawBranch && rawBranch in BRANCH_STYLES ? (rawBranch as BranchId) : 'tu-nhien'
+  const candidateBranch = rawBranch && rawBranch in BRANCH_STYLES ? (rawBranch as BranchId) : defaultBranch
+  const branch: BranchId = canAccessBranch(me, candidateBranch) ? candidateBranch : defaultBranch
   const grade = current?.grade ?? me.grade
   const subjects = subjectsFor(branch, grade)
   const subjectId = current?.subjectId ?? (subjects.find((s) => s.id === sp.get('subject'))?.id || subjects[0]?.id || '')
@@ -377,65 +381,76 @@ export default function ChatPage() {
   return (
     <div className="flex h-full">
       {/* Panel trái: chọn môn + lịch sử */}
-      {showHistory && <div className="fixed inset-0 z-20 bg-slate-900/30 md:hidden" onClick={() => setShowHistory(false)} />}
-      <aside className={`${showHistory ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-30 w-72 flex-col border-r border-slate-200 bg-white pt-16 md:static md:flex md:pt-0`}>
-        <div className="border-b border-slate-100 p-3">
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Nhánh môn học">
-            {BRANCHES.map((b) => (
+      {showHistory && <div className="fixed inset-0 z-20 bg-[#0f2d6b]/30 backdrop-blur-xs md:hidden" onClick={() => setShowHistory(false)} />}
+      <aside className={`${showHistory ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-30 w-72 flex-col border-r border-[#dcebff] bg-white/95 pt-16 backdrop-blur md:static md:flex md:pt-0`}>
+        <div className="border-b border-[#edf4ff] p-3">
+          <div
+            className={`grid gap-1 rounded-2xl bg-[#eef6ff] p-1 ${allowedBranches.length === 2 ? 'grid-cols-2' : allowedBranches.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}
+            role="tablist"
+            aria-label="Nhánh môn học"
+          >
+            {allowedBranches.map((b) => (
               <button
                 key={b.id}
                 role="tab"
                 aria-selected={b.id === branch}
                 onClick={() => pickBranch(b.id)}
-                className={`rounded-lg px-1 py-1.5 text-xs font-semibold transition ${b.id === branch ? `bg-white shadow-sm ${BRANCH_STYLES[b.id].text}` : 'text-slate-500 hover:text-slate-700'}`}
+                className={`flex items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-xs font-semibold transition ${
+                  b.id === branch ? `bg-white shadow-xs ${BRANCH_STYLES[b.id].text}` : 'text-[#546e93] hover:text-[#0f2d6b]'
+                }`}
               >
-                {b.emoji} {b.short}
+                <BranchIcon branch={b.id} size={13} />
+                <span className="truncate">{b.short}</span>
               </button>
             ))}
           </div>
-          <p className="mt-3 mb-1.5 px-1 text-xs font-semibold text-slate-400 uppercase">Môn học · {gradeLabel(grade)}</p>
+          <p className="mt-3 mb-1.5 px-1 text-[11px] font-bold tracking-wide text-[#6d87ad] uppercase">Môn học · {gradeLabel(grade)}</p>
           <div className="flex flex-wrap gap-1.5">
             {subjects.map((s) => (
               <button
                 key={s.id}
                 onClick={() => pickSubject(s.id)}
-                className={`chip py-1 ring-1 transition ${s.id === subjectId ? `${st.bg} text-white ring-transparent` : 'bg-white text-slate-600 ring-slate-200 hover:ring-slate-300'}`}
+                className={`chip py-1 ring-1 transition ${
+                  s.id === subjectId
+                    ? 'bg-gradient-to-r from-[#1890ff] to-[#1d4ed8] text-white ring-transparent shadow-xs'
+                    : 'bg-white text-[#3b557c] ring-[#d6e9ff] hover:border-brand-300 hover:bg-brand-50'
+                }`}
               >
-                {s.emoji} {s.name}
+                {s.name}
               </button>
             ))}
           </div>
         </div>
         <div className="flex items-center justify-between px-4 pt-3 pb-1">
-          <p className="text-xs font-semibold text-slate-400 uppercase">Lịch sử</p>
+          <p className="text-[11px] font-bold tracking-wide text-[#6d87ad] uppercase">Lịch sử</p>
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => nav(`/chat?branch=${branch}&subject=${subjectId}`)}>
             <Plus size={14} /> Mới
           </button>
         </div>
         <ul className="flex-1 overflow-y-auto px-2 pb-3">
-          {history.length === 0 && <li className="px-2 py-4 text-center text-xs text-slate-400">Chưa có cuộc trò chuyện</li>}
+          {history.length === 0 && <li className="px-2 py-4 text-center text-xs text-[#6d87ad]">Chưa có cuộc trò chuyện</li>}
           {history.map((c) => (
             <li key={c.id} className="group relative">
               <Link
                 to={`/chat/${c.id}`}
                 onClick={() => setShowHistory(false)}
-                className={`block rounded-lg px-2.5 py-2 pr-8 text-sm ${c.id === current?.id ? 'bg-slate-100 font-medium' : 'text-slate-600 hover:bg-slate-50'}`}
+                className={`block rounded-xl px-2.5 py-2 pr-8 text-sm transition ${
+                  c.id === current?.id ? 'bg-brand-50 font-semibold text-[#0f2d6b]' : 'text-[#3b557c] hover:bg-[#f5faff]'
+                }`}
               >
-                <span className="block truncate">
-                  {getSubject(c.subjectId)?.emoji} {c.title}
-                </span>
-                <span className="text-xs text-slate-400">
+                <span className="block truncate">{c.title}</span>
+                <span className="text-[11px] text-[#6d87ad]">
                   {getSubject(c.subjectId)?.name} · {gradeLabel(c.grade)}
                 </span>
               </Link>
               <button
                 aria-label="Xoá cuộc trò chuyện"
                 onClick={() => {
-                  if (!confirm('Xoá cuộc trò chuyện này?')) return
                   db.chats.remove(c.id)
+                  toast.info('Đã xóa cuộc trò chuyện')
                   if (c.id === current?.id) nav(`/chat?branch=${branch}`)
                 }}
-                className="absolute top-2 right-1.5 rounded-md p-1 text-slate-400 opacity-100 transition hover:bg-rose-50 hover:text-rose-600 md:opacity-0 md:group-hover:opacity-100"
+                className="absolute top-2 right-1.5 rounded-lg p-1 text-[#6d87ad] opacity-100 transition hover:bg-rose-50 hover:text-rose-600 md:opacity-0 md:group-hover:opacity-100"
               >
                 <Trash2 size={14} />
               </button>
@@ -450,7 +465,7 @@ export default function ChatPage() {
           <button className="btn-ghost p-2 md:hidden" onClick={() => setShowHistory((v) => !v)} aria-label="Môn học & lịch sử">
             <History size={18} />
           </button>
-          <span className={`grid size-9 place-items-center rounded-2xl bg-gradient-to-br ${st.grad} text-lg shadow-xs`}>{subject?.emoji}</span>
+          <BranchIcon branch={branch} size={18} box />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate font-bold text-[#0f2d6b]">{subject?.name ?? 'Chọn môn học'} · {gradeLabel(grade)}</p>
             <p className="truncate text-xs text-[#4b6488]">
@@ -473,27 +488,47 @@ export default function ChatPage() {
           )}
           <Link
             to="/library"
-            className={`chip hidden py-1 sm:inline-flex ${activeRagCount > 0 ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
+            className={`chip hidden py-1 sm:inline-flex ${activeRagCount > 0 ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-[#eef6ff] text-[#3b557c] hover:bg-brand-100'}`}
             title="Quản lý file SGK dùng cho RAG"
           >
-            <BookMarked size={12} /> {activeRagCount > 0 ? `${activeRagCount} tài liệu RAG` : 'Fallback theo khối + RAG'}
+            <BookMarked size={12} /> {activeRagCount > 0 ? `${activeRagCount} tài liệu RAG` : 'Thư viện SGK'}
           </Link>
+        </div>
+
+        {/* Thanh chọn nhanh môn học dạng pill cuộn ngang cho di động */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-[#edf4ff] bg-white/70 px-3 py-2 md:hidden">
+          {subjects.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => pickSubject(s.id)}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                s.id === subjectId
+                  ? 'bg-gradient-to-r from-[#1890ff] to-[#1d4ed8] text-white shadow-xs'
+                  : 'border border-[#d6e9ff] bg-white text-[#3b557c]'
+              }`}
+            >
+              {s.name}
+            </button>
+          ))}
         </div>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl px-4 py-6">
             {messages.length === 0 && streaming === null && (
-              <div className="py-10 text-center">
-                <div className={`mx-auto grid size-16 place-items-center rounded-3xl bg-gradient-to-br ${st.grad} text-3xl shadow-lg`}>{subject?.emoji}</div>
+              <div className="py-8 text-center">
+                <div className="mx-auto inline-flex">
+                  <BranchIcon branch={branch} size={28} box />
+                </div>
                 <h2 className="mt-4 text-xl font-extrabold text-[#0f2d6b]">Hỏi Tự Học Thông Minh về {subject?.name} ({gradeLabel(grade)})</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  {cfg.apiKey
-                    ? 'Giải bài tập từng bước, gửi ảnh đề bài, tự động trích dẫn RAG hoặc khung kiến thức theo khối.'
-                    : 'Chưa có API key: hệ thống sẽ tự động dùng Fallback kiến thức theo khối + Thư viện SGK đã nạp.'}
+                <p className="mt-1 text-sm text-[#4b6488]">
+                  {backendStatus === 'online' || cfg.apiKey
+                    ? 'Giải bài tập từng bước, gửi ảnh đề bài, hỗ trợ đầy đủ công thức Toán – Lý – Hóa.'
+                    : 'Chế độ cục bộ: hệ thống tự động dùng kho kiến thức theo khối và Thư viện SGK đã nạp.'}
                 </p>
-                <div className="mt-6 grid gap-2 text-left sm:grid-cols-2">
+                <div className="mt-6 grid gap-2.5 text-left sm:grid-cols-2">
                   {suggestions.map((s) => (
-                    <button key={s} onClick={() => send(s)} className="card p-3 text-sm text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+                    <button key={s} onClick={() => send(s)} className="card p-3.5 text-sm text-[#183466] transition hover:-translate-y-0.5 hover:border-brand-300 hover:bg-[#f7fbff]">
                       <Markdown className="prose-sm prose-p:my-0">{s}</Markdown>
                     </button>
                   ))}
@@ -621,11 +656,22 @@ function Bubble({ m, pending }: { m: ChatMessage; pending?: boolean }) {
     )
   return (
     <div className="group flex gap-3">
-      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm text-white shadow-xs ${m.isFallback ? 'bg-amber-500' : 'bg-gradient-to-br from-[#1890ff] to-[#1d4ed8]'}`}>
-        {m.isFallback ? '⚡' : '🎓'}
+      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-white shadow-xs ${m.isFallback ? 'bg-amber-500' : 'bg-gradient-to-br from-[#1890ff] to-[#1d4ed8]'}`}>
+        {m.isFallback ? <Zap size={15} /> : <Sparkles size={15} />}
       </span>
-      <div className={`min-w-0 flex-1 rounded-3xl rounded-tl-md border border-[#e0eeff] bg-white px-4 py-3 text-[15px] shadow-[0_4px_16px_rgba(29,78,216,0.05)] ${pending ? 'animate-pulse text-slate-400' : ''}`}>
-        <Markdown>{m.text}</Markdown>
+      <div className="min-w-0 flex-1 rounded-3xl rounded-tl-md border border-[#e0eeff] bg-white px-4 py-3 text-[15px] shadow-[0_4px_16px_rgba(29,78,216,0.05)]">
+        {pending ? (
+          <div className="flex items-center gap-2 py-1 text-sm font-medium text-[#4b6488]">
+            <span>AI đang suy nghĩ</span>
+            <span className="inline-flex gap-1">
+              <span className="size-1.5 animate-bounce rounded-full bg-brand-500 [animation-delay:-0.2s]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-brand-500 [animation-delay:-0.1s]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-brand-500" />
+            </span>
+          </div>
+        ) : (
+          <Markdown>{m.text}</Markdown>
+        )}
         {!pending && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {m.isFallback && (
@@ -644,9 +690,10 @@ function Bubble({ m, pending }: { m: ChatMessage; pending?: boolean }) {
                 try {
                   await navigator.clipboard?.writeText(m.text)
                   setCopied(true)
+                  toast.success('Đã sao chép lời giải')
                   setTimeout(() => setCopied(false), 1500)
                 } catch {
-                  /* ignore */
+                  toast.error('Không thể sao chép tự động')
                 }
               }}
               className="btn-ghost px-2 py-1 text-xs text-slate-400 opacity-100 transition md:opacity-0 md:group-hover:opacity-100"

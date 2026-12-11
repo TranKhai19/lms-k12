@@ -109,8 +109,58 @@ export function getBranch(id: BranchId) {
   return BRANCHES.find((b) => b.id === id)!
 }
 
-export const BRANCH_STYLES: Record<BranchId, { bg: string; text: string; soft: string; ring: string; grad: string }> = {
-  'ngoai-ngu': { bg: 'bg-violet-600', text: 'text-violet-700', soft: 'bg-violet-50', ring: 'ring-violet-200', grad: 'from-violet-500 to-fuchsia-500' },
-  'tu-nhien': { bg: 'bg-sky-600', text: 'text-sky-700', soft: 'bg-sky-50', ring: 'ring-sky-200', grad: 'from-sky-500 to-cyan-500' },
-  'xa-hoi': { bg: 'bg-amber-600', text: 'text-amber-700', soft: 'bg-amber-50', ring: 'ring-amber-200', grad: 'from-amber-500 to-orange-500' },
+/** Nhánh môn học được phép truy cập theo vai trò:
+ *  - Giáo viên Tự nhiên: Tự nhiên + Ngoại ngữ
+ *  - Giáo viên Xã hội: Xã hội + Ngoại ngữ
+ *  - Giáo viên Ngoại ngữ: Ngoại ngữ
+ *  - Học sinh / Tự do / Admin: cả 3 nhánh
+ */
+export function allowedBranchesFor(user: { role: string; teachingBranch?: BranchId }): Branch[] {
+  if (user.role !== 'teacher') return BRANCHES
+  const tb = user.teachingBranch ?? 'tu-nhien'
+  if (tb === 'tu-nhien') return BRANCHES.filter((b) => b.id === 'tu-nhien' || b.id === 'ngoai-ngu')
+  if (tb === 'xa-hoi') return BRANCHES.filter((b) => b.id === 'xa-hoi' || b.id === 'ngoai-ngu')
+  return BRANCHES.filter((b) => b.id === 'ngoai-ngu')
+}
+
+export function canAccessBranch(user: { role: string; teachingBranch?: BranchId }, branch: BranchId): boolean {
+  return allowedBranchesFor(user).some((b) => b.id === branch)
+}
+
+export function subjectsForUser(user: { role: string; teachingBranch?: BranchId }, branch: BranchId | null, grade: number) {
+  const allowedIds = new Set(allowedBranchesFor(user).map((b) => b.id))
+  return subjectsFor(branch, grade).filter((s) => allowedIds.has(s.branch))
+}
+
+export const BRANCH_STYLES: Record<
+  BranchId,
+  { bg: string; text: string; soft: string; ring: string; grad: string; pastel: string; border: string }
+> = {
+  'ngoai-ngu': {
+    bg: 'bg-violet-600',
+    text: 'text-violet-700',
+    soft: 'bg-violet-50',
+    ring: 'ring-violet-200',
+    grad: 'from-violet-500 to-indigo-500',
+    pastel: 'from-[#f3efff] to-[#faf8ff]',
+    border: 'border-[#e4dcff]',
+  },
+  'tu-nhien': {
+    bg: 'bg-brand-600',
+    text: 'text-brand-700',
+    soft: 'bg-brand-50',
+    ring: 'ring-brand-200',
+    grad: 'from-[#1890ff] to-[#1d5ee6]',
+    pastel: 'from-[#eaf4ff] to-[#f6faff]',
+    border: 'border-[#d0e6ff]',
+  },
+  'xa-hoi': {
+    bg: 'bg-amber-600',
+    text: 'text-amber-800',
+    soft: 'bg-amber-50',
+    ring: 'ring-amber-200',
+    grad: 'from-amber-400 to-orange-400',
+    pastel: 'from-[#fff6e0] to-[#fffcf2]',
+    border: 'border-[#fde8b8]',
+  },
 }

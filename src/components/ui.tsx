@@ -3,8 +3,10 @@ import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
 import rehypeKatex from 'rehype-katex'
-import { X } from 'lucide-react'
+import { AlertCircle, Atom, BookOpen, CheckCircle2, Info, Languages, X } from 'lucide-react'
 import { normalizeMath } from '../lib/math'
+import type { BranchId } from '../lib/curriculum'
+import { dismiss, useToasts } from '../lib/toast'
 
 const KATEX_OPTIONS = {
   strict: false,
@@ -128,6 +130,77 @@ export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
     <span className={`grid shrink-0 place-items-center rounded-full font-semibold text-white ${c}`} style={{ width: size, height: size, fontSize: size * 0.42 }}>
       {name.trim().charAt(0).toUpperCase()}
     </span>
+  )
+}
+
+export function BranchIcon({
+  branch,
+  size = 18,
+  active = false,
+  box = false,
+}: {
+  branch: BranchId
+  size?: number
+  active?: boolean
+  box?: boolean
+}) {
+  const Icon = branch === 'ngoai-ngu' ? Languages : branch === 'tu-nhien' ? Atom : BookOpen
+  if (!box) {
+    const color = active
+      ? 'text-white'
+      : branch === 'ngoai-ngu'
+        ? 'text-violet-600'
+        : branch === 'tu-nhien'
+          ? 'text-brand-600'
+          : 'text-amber-600'
+    return <Icon size={size} className={`shrink-0 ${color}`} />
+  }
+  const boxCls =
+    branch === 'ngoai-ngu'
+      ? 'bg-violet-100/90 text-violet-700'
+      : branch === 'tu-nhien'
+        ? 'bg-brand-100/90 text-brand-700'
+        : 'bg-amber-100/90 text-amber-700'
+  return (
+    <span className={`grid shrink-0 place-items-center rounded-2xl ${boxCls}`} style={{ width: size * 2, height: size * 2 }}>
+      <Icon size={size} />
+    </span>
+  )
+}
+
+export function Toaster() {
+  const items = useToasts()
+  if (items.length === 0) return null
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed right-4 bottom-20 left-4 z-[60] flex flex-col items-center gap-2 sm:top-5 sm:right-5 sm:bottom-auto sm:left-auto sm:items-end"
+    >
+      {items.map((t) => (
+        <div
+          key={t.id}
+          className={`page-enter pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-lg backdrop-blur ${
+            t.kind === 'success'
+              ? 'border-emerald-200 bg-emerald-50/95 text-emerald-900'
+              : t.kind === 'error'
+                ? 'border-rose-200 bg-rose-50/95 text-rose-900'
+                : 'border-brand-200 bg-white/95 text-[#0f2d6b]'
+          }`}
+        >
+          {t.kind === 'success' ? (
+            <CheckCircle2 size={17} className="shrink-0 text-emerald-600" />
+          ) : t.kind === 'error' ? (
+            <AlertCircle size={17} className="shrink-0 text-rose-600" />
+          ) : (
+            <Info size={17} className="shrink-0 text-brand-600" />
+          )}
+          <span className="flex-1">{t.message}</span>
+          <button type="button" onClick={() => dismiss(t.id)} aria-label="Đóng thông báo" className="opacity-60 hover:opacity-100">
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+    </div>
   )
 }
 

@@ -13,12 +13,12 @@ import {
   type BackendUser,
 } from './api'
 import type { Role, User } from './types'
-import type { BookSeries } from './curriculum'
+import type { BookSeries, BranchId } from './curriculum'
 
 interface AuthCtx {
   user: User | null
   login: (email: string, password: string) => Promise<User>
-  register: (data: { name: string; email: string; password: string; role: Role; grade: number; bookSeries: BookSeries; learningGoal?: string }) => Promise<User>
+  register: (data: { name: string; email: string; password: string; role: Role; grade: number; bookSeries: BookSeries; teachingBranch?: BranchId; learningGoal?: string }) => Promise<User>
   logout: () => void
   switchTo: (id: string) => Promise<User>
   updateMe: (patch: Partial<User>) => void
@@ -41,6 +41,7 @@ function upsertBackendUser(bu: BackendUser, fallback?: Partial<User>): User {
       role,
       grade,
       bookSeries,
+      teachingBranch: fallback?.teachingBranch ?? existing.teachingBranch ?? (role === 'teacher' ? 'tu-nhien' : undefined),
       disabled: bu.is_active === false,
       ...(role === 'student' && !existing.officialGrade ? { officialGrade: grade, academicYear: currentSchoolYear } : {}),
     }
@@ -59,6 +60,7 @@ function upsertBackendUser(bu: BackendUser, fallback?: Partial<User>): User {
     academicYear: isStudent ? currentSchoolYear : undefined,
     gradeHistory: isStudent ? [{ schoolYear: currentSchoolYear, grade, status: 'active', updatedAt: now }] : undefined,
     bookSeries,
+    teachingBranch: fallback?.teachingBranch ?? (role === 'teacher' ? 'tu-nhien' : undefined),
     learningGoal: fallback?.learningGoal,
     disabled: bu.is_active === false,
     createdAt: now,
@@ -127,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           name: data.name.trim(),
           grade: data.grade,
           bookSeries: data.bookSeries,
+          teachingBranch: data.role === 'teacher' ? (data.teachingBranch ?? 'tu-nhien') : undefined,
           learningGoal: data.learningGoal,
         })
         session.set(synced.id)

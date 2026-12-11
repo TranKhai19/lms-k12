@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { api, getApiBase, toBackendRole, useBackendStatus } from '../lib/api'
-import { BOOK_SERIES, GRADES, LEARNING_GOALS, gradeLabel, type BookSeries } from '../lib/curriculum'
+import { BOOK_SERIES, BRANCHES, GRADES, LEARNING_GOALS, gradeLabel, type BookSeries, type BranchId } from '../lib/curriculum'
 import { db, session, settings } from '../lib/db'
 import { ROLE_LABELS, type Role, type User } from '../lib/types'
 import { Avatar, Modal } from '../components/ui'
@@ -102,6 +102,7 @@ export default function AuthPage() {
     role: 'student' as Role,
     grade: 6,
     bookSeries: BOOK_SERIES[0] as BookSeries,
+    teachingBranch: 'tu-nhien' as BranchId,
     learningGoal: LEARNING_GOALS[0] as string,
   })
 
@@ -156,6 +157,7 @@ export default function AuthPage() {
           role: form.role,
           grade: form.role === 'learner' ? 0 : form.grade,
           bookSeries: form.bookSeries,
+          teachingBranch: form.role === 'teacher' ? form.teachingBranch : undefined,
           learningGoal: form.role === 'learner' ? form.learningGoal : undefined,
         })
         nav(u.role === 'admin' ? '/admin' : u.role === 'learner' ? '/free' : '/')
@@ -383,6 +385,28 @@ export default function AuthPage() {
                           ))}
                         </select>
                       </div>
+                      {form.role === 'teacher' && (
+                        <div className="col-span-2">
+                          <label className="label text-xs" htmlFor="tbranch">
+                            Khối chuyên môn giảng dạy
+                          </label>
+                          <select
+                            id="tbranch"
+                            className="input"
+                            value={form.teachingBranch}
+                            onChange={(e) => setForm({ ...form, teachingBranch: e.target.value as BranchId })}
+                          >
+                            {BRANCHES.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                {b.name} ({b.desc})
+                              </option>
+                            ))}
+                          </select>
+                          <p className="mt-1 text-[11px] text-[#546e93]">
+                            Giáo viên chỉ truy cập khối đang giảng dạy và khối Ngoại ngữ.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </>

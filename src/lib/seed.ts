@@ -25,8 +25,24 @@ export function seed() {
         createdAt: now,
       })
     }
-    // Bổ sung thông tin năm học & lịch sử cho tài khoản học sinh cũ chưa có
+    if (!users.some((u) => u.email === 'gvvan@demo.vn')) {
+      db.users.insert({
+        id: uid(),
+        name: 'Thầy Minh (GV Ngữ văn)',
+        email: 'gvvan@demo.vn',
+        password: '123456',
+        role: 'teacher',
+        grade: 9,
+        bookSeries: 'Kết nối tri thức với cuộc sống',
+        teachingBranch: 'xa-hoi',
+        createdAt: now,
+      })
+    }
+    // Bổ sung thông tin năm học, lịch sử & khối chuyên môn giáo viên cho tài khoản cũ
     for (const u of users) {
+      if (u.role === 'teacher' && !u.teachingBranch) {
+        db.users.update(u.id, { teachingBranch: u.email === 'gvvan@demo.vn' ? 'xa-hoi' : 'tu-nhien' })
+      }
       if (u.role === 'student' && (u.academicYear === undefined || u.officialGrade === undefined)) {
         const g = u.officialGrade ?? (u.grade || 9)
         const history =
@@ -43,7 +59,8 @@ export function seed() {
   localStorage.setItem('sgkbot:seeded', '1')
 
   db.users.insert({ id: uid(), name: 'Quản trị viên (Admin)', email: 'admin@demo.vn', password: '123456', role: 'admin', grade: 0, bookSeries: 'Kết nối tri thức với cuộc sống', createdAt: now - 10 * 864e5 })
-  const teacher = db.users.insert({ id: uid(), name: 'Cô Lan (GV Toán)', email: 'gv@demo.vn', password: '123456', role: 'teacher', grade: 9, bookSeries: 'Kết nối tri thức với cuộc sống', createdAt: now - 9 * 864e5 })
+  const teacher = db.users.insert({ id: uid(), name: 'Cô Lan (GV Toán)', email: 'gv@demo.vn', password: '123456', role: 'teacher', grade: 9, bookSeries: 'Kết nối tri thức với cuộc sống', teachingBranch: 'tu-nhien', createdAt: now - 9 * 864e5 })
+  db.users.insert({ id: uid(), name: 'Thầy Minh (GV Ngữ văn)', email: 'gvvan@demo.vn', password: '123456', role: 'teacher', grade: 9, bookSeries: 'Kết nối tri thức với cuộc sống', teachingBranch: 'xa-hoi', createdAt: now - 8 * 864e5 })
   const learner = db.users.insert({
     id: uid(),
     name: 'Hoàng Nam (Tự do)',
